@@ -132,13 +132,7 @@ registerAction2(class QuickAccessAction extends Action2 {
 					}
 				}]
 			},
-			keybinding: {
-				weight: KeybindingWeight.WorkbenchContrib,
-				primary: globalQuickAccessKeybinding.primary,
-				secondary: globalQuickAccessKeybinding.secondary,
-				mac: globalQuickAccessKeybinding.mac
-			},
-			f1: true
+				f1: true
 		});
 	}
 

@@ -455,10 +455,41 @@ export class WorkbenchKeybindingService extends AbstractKeybindingService {
 		return this.hostService.hasFocus;
 	}
 
+	// Allowed commands for minimal Amp build - all other keybindings are disabled
+	private static readonly ALLOWED_COMMANDS = new Set([
+		'workbench.action.files.openFile',
+		'workbench.action.files.openFolder',
+		'workbench.action.files.openFileFolder',
+		'workbench.action.files.openFolderViaWorkspace',
+		'workbench.action.files.openLocalFile',
+		'workbench.action.files.openLocalFolder',
+		'workbench.action.files.openLocalFileFolder',
+		'workbench.action.openRecent',
+		'workbench.action.closeWindow',
+		'workbench.action.closeActiveEditor',
+		'workbench.action.quit',
+		'workbench.action.reloadWindow',
+		'workbench.action.toggleFullScreen',
+		'workbench.action.zoomIn',
+		'workbench.action.zoomOut',
+		'workbench.action.zoomReset',
+		'editor.action.clipboardCopyAction',
+		'editor.action.clipboardCutAction',
+		'editor.action.clipboardPasteAction',
+		'editor.action.selectAll',
+		'undo',
+		'redo',
+	]);
+
 	private _resolveKeybindingItems(items: IKeybindingItem[], isDefault: boolean): ResolvedKeybindingItem[] {
 		const result: ResolvedKeybindingItem[] = [];
 		let resultLen = 0;
 		for (const item of items) {
+			// For minimal Amp build: only allow specific commands
+			if (isDefault && item.command && !WorkbenchKeybindingService.ALLOWED_COMMANDS.has(item.command)) {
+				continue;
+			}
+
 			const when = item.when || undefined;
 			const keybinding = item.keybinding;
 			if (!keybinding) {

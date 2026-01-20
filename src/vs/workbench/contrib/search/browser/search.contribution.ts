@@ -3,12 +3,12 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
+
 import * as platform from '../../../../base/common/platform.js';
 import { AbstractGotoLineQuickAccessProvider } from '../../../../editor/contrib/quickAccess/browser/gotoLineQuickAccess.js';
 import * as nls from '../../../../nls.js';
 import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
-import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
+
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
 import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
 import { Extensions as QuickAccessExtensions, IQuickAccessRegistry } from '../../../../platform/quickinput/common/quickAccess.js';
@@ -75,11 +75,6 @@ const viewDescriptor: IViewDescriptor = {
 	openCommandActionDescriptor: {
 		id: viewContainer.id,
 		mnemonicTitle: nls.localize({ key: 'miViewSearch', comment: ['&& denotes a mnemonic'] }, "&&Search"),
-		keybindings: {
-			primary: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyF,
-			// Yes, this is weird. See #116188, #115556, #115511, and now #124146, for examples of what can go wrong here.
-			when: ContextKeyExpr.regex('neverMatch', /doesNotMatch/)
-		},
 		order: 1
 	}
 };
@@ -98,7 +93,6 @@ quickAccessRegistry.registerQuickAccessProvider({
 	helpEntries: [{
 		description: nls.localize('anythingQuickAccess', "Go to File"),
 		commandId: 'workbench.action.quickOpen',
-		commandCenterOrder: 10
 	}]
 });
 
@@ -119,7 +113,6 @@ quickAccessRegistry.registerQuickAccessProvider({
 		{
 			description: nls.localize('textSearchPickerHelp', "Search for Text"),
 			commandId: Constants.SearchCommandIds.QuickTextSearchActionId,
-			commandCenterOrder: 25,
 		}
 	]
 });

@@ -17,6 +17,11 @@ import { defaultWindowTitle, defaultWindowTitleSeparator } from './parts/titleba
 
 const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration);
 
+// Register product configuration defaults (for minimal Amp build)
+if ((product as any).configurationDefaults) {
+	registry.registerDefaultConfigurations([{ overrides: (product as any).configurationDefaults }]);
+}
+
 // Configuration
 (function registerConfiguration(): void {
 

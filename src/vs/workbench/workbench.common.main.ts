@@ -185,16 +185,16 @@ registerSingleton(IAllowedMcpServersService, AllowedMcpServersService, Instantia
 
 //#region --- workbench contributions
 
-// Default Account
-import './services/accounts/browser/defaultAccount.js';
+// Default Account (removed for minimal build)
+// import './services/accounts/browser/defaultAccount.js';
 
-// Telemetry
-import './contrib/telemetry/browser/telemetry.contribution.js';
+// Telemetry (removed for minimal build)
+// import './contrib/telemetry/browser/telemetry.contribution.js';
 
-// Preferences
-import './contrib/preferences/browser/preferences.contribution.js';
-import './contrib/preferences/browser/keybindingsEditorContribution.js';
-import './contrib/preferences/browser/preferencesSearch.js';
+// Preferences (removed for minimal build)
+// import './contrib/preferences/browser/preferences.contribution.js';
+// import './contrib/preferences/browser/keybindingsEditorContribution.js';
+// import './contrib/preferences/browser/preferencesSearch.js';
 
 // Performance
 import './contrib/performance/browser/performance.contribution.js';
@@ -205,7 +205,7 @@ import './contrib/notebook/browser/notebook.contribution.js';
 // Speech
 import './contrib/speech/browser/speech.contribution.js';
 
-// Chat
+// Chat (required for extension host APIs)
 import './contrib/chat/browser/chat.contribution.js';
 import './contrib/inlineChat/browser/inlineChat.contribution.js';
 import './contrib/mcp/browser/mcp.contribution.js';
@@ -227,21 +227,21 @@ import './contrib/logs/common/logs.contribution.js';
 // Quickaccess
 import './contrib/quickaccess/browser/quickAccess.contribution.js';
 
-// Explorer
-import './contrib/files/browser/explorerViewlet.js';
-import './contrib/files/browser/fileActions.contribution.js';
+// Explorer (viewlet disabled for minimal Amp build)
+// import './contrib/files/browser/explorerViewlet.js';
+// import './contrib/files/browser/fileActions.contribution.js';
 import './contrib/files/browser/files.contribution.js';
 
 // Bulk Edit
 import './contrib/bulkEdit/browser/bulkEditService.js';
 import './contrib/bulkEdit/browser/preview/bulkEdit.contribution.js';
 
-// Search
-import './contrib/search/browser/search.contribution.js';
-import './contrib/search/browser/searchView.js';
+// Search (viewlet disabled for minimal Amp build)
+// import './contrib/search/browser/search.contribution.js';
+// import './contrib/search/browser/searchView.js';
 
-// Search Editor
-import './contrib/searchEditor/browser/searchEditor.contribution.js';
+// Search Editor (disabled for minimal Amp build)
+// import './contrib/searchEditor/browser/searchEditor.contribution.js';
 
 // Sash
 import './contrib/sash/browser/sash.contribution.js';
@@ -260,8 +260,8 @@ import './contrib/debug/browser/debugViewlet.js';
 // Markers
 import './contrib/markers/browser/markers.contribution.js';
 
-// Process Explorer
-import './contrib/processExplorer/browser/processExplorer.contribution.js';
+// Process Explorer (disabled for Amp build)
+// import './contrib/processExplorer/browser/processExplorer.contribution.js';
 
 // Merge Editor
 import './contrib/mergeEditor/browser/mergeEditor.contribution.js';
@@ -344,16 +344,16 @@ import './contrib/themes/browser/themes.contribution.js';
 // Update
 import './contrib/update/browser/update.contribution.js';
 
-// Surveys
-import './contrib/surveys/browser/nps.contribution.js';
-import './contrib/surveys/browser/languageSurveys.contribution.js';
+// Surveys (removed for minimal build)
+// import './contrib/surveys/browser/nps.contribution.js';
+// import './contrib/surveys/browser/languageSurveys.contribution.js';
 
-// Welcome
-import './contrib/welcomeGettingStarted/browser/gettingStarted.contribution.js';
-import './contrib/welcomeAgentSessions/browser/agentSessionsWelcome.contribution.js';
-import './contrib/welcomeWalkthrough/browser/walkThrough.contribution.js';
-import './contrib/welcomeViews/common/viewsWelcome.contribution.js';
-import './contrib/welcomeViews/common/newFile.contribution.js';
+// Welcome (removed for minimal build)
+// import './contrib/welcomeGettingStarted/browser/gettingStarted.contribution.js';
+// import './contrib/welcomeAgentSessions/browser/agentSessionsWelcome.contribution.js';
+// import './contrib/welcomeWalkthrough/browser/walkThrough.contribution.js';
+// import './contrib/welcomeViews/common/viewsWelcome.contribution.js';
+// import './contrib/welcomeViews/common/newFile.contribution.js';
 
 // Call Hierarchy
 import './contrib/callHierarchy/browser/callHierarchy.contribution.js';
@@ -371,14 +371,14 @@ import './contrib/languageDetection/browser/languageDetection.contribution.js';
 // Language Status
 import './contrib/languageStatus/browser/languageStatus.contribution.js';
 
-// Authentication
-import './contrib/authentication/browser/authentication.contribution.js';
+// Authentication (removed for minimal build)
+// import './contrib/authentication/browser/authentication.contribution.js';
 
-// User Data Sync
-import './contrib/userDataSync/browser/userDataSync.contribution.js';
+// User Data Sync (removed for minimal build)
+// import './contrib/userDataSync/browser/userDataSync.contribution.js';
 
-// User Data Profiles
-import './contrib/userDataProfile/browser/userDataProfile.contribution.js';
+// User Data Profiles (removed for minimal build)
+// import './contrib/userDataProfile/browser/userDataProfile.contribution.js';
 
 // Continue Edit Session
 import './contrib/editSessions/browser/editSessions.contribution.js';
@@ -407,8 +407,8 @@ import './contrib/list/browser/list.contribution.js';
 // Accessibility Signals
 import './contrib/accessibilitySignals/browser/accessibilitySignal.contribution.js';
 
-// Bracket Pair Colorizer 2 Telemetry
-import './contrib/bracketPairColorizer2Telemetry/browser/bracketPairColorizer2Telemetry.contribution.js';
+// Bracket Pair Colorizer 2 Telemetry (removed for minimal build)
+// import './contrib/bracketPairColorizer2Telemetry/browser/bracketPairColorizer2Telemetry.contribution.js';
 
 // Accessibility
 import './contrib/accessibility/browser/accessibility.contribution.js';
@@ -425,8 +425,8 @@ import './contrib/inlineCompletions/browser/inlineCompletions.contribution.js';
 // Drop or paste into
 import './contrib/dropOrPasteInto/browser/dropOrPasteInto.contribution.js';
 
-// Edit Telemetry
-import './contrib/editTelemetry/browser/editTelemetry.contribution.js';
+// Edit Telemetry (removed for minimal build)
+// import './contrib/editTelemetry/browser/editTelemetry.contribution.js';
 
 // Opener
 import './contrib/opener/browser/opener.contribution.js';

@@ -34,7 +34,7 @@ import { defaultProgressBarStyles } from '../../../platform/theme/browser/defaul
 import { IBoundarySashes } from '../../../base/browser/ui/sash/sash.js';
 import { IBaseActionViewItemOptions } from '../../../base/browser/ui/actionbar/actionViewItems.js';
 import { IHoverDelegate } from '../../../base/browser/ui/hover/hoverDelegate.js';
-import { createInstantHoverDelegate, getDefaultHoverDelegate } from '../../../base/browser/ui/hover/hoverDelegateFactory.js';
+import { createInstantHoverDelegate } from '../../../base/browser/ui/hover/hoverDelegateFactory.js';
 import type { IHoverService } from '../../../platform/hover/browser/hover.js';
 
 export interface ICompositeTitleLabel {
@@ -88,7 +88,7 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 		protected readonly contextMenuService: IContextMenuService,
 		layoutService: IWorkbenchLayoutService,
 		protected readonly keybindingService: IKeybindingService,
-		private readonly hoverService: IHoverService,
+		_hoverService: IHoverService,
 		protected readonly instantiationService: IInstantiationService,
 		themeService: IThemeService,
 		protected readonly registry: CompositeRegistry<T>,
@@ -96,7 +96,7 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 		private readonly defaultCompositeId: string,
 		protected readonly nameForTelemetry: string,
 		private readonly compositeCSSClass: string,
-		private readonly titleForegroundColor: string | undefined,
+		_titleForegroundColor: string | undefined,
 		private readonly titleBorderColor: string | undefined,
 		id: string,
 		options: ICompositePartOptions
@@ -430,23 +430,17 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 
 	protected createTitleLabel(parent: HTMLElement): ICompositeTitleLabel {
 		const titleContainer = append(parent, $('.title-label'));
+		titleContainer.style.display = 'none';
 		const titleLabel = append(titleContainer, $('h2'));
 		this.titleLabelElement = titleLabel;
-		const hover = this._register(this.hoverService.setupManagedHover(getDefaultHoverDelegate('mouse'), titleLabel, ''));
 
-		const $this = this;
 		return {
-			updateTitle: (id, title, keybinding) => {
-				// The title label is shared for all composites in the base CompositePart
-				if (!this.activeComposite || this.activeComposite.getId() === id) {
-					titleLabel.textContent = title;
-					hover.update(keybinding ? localize('titleTooltip', "{0} ({1})", title, keybinding) : title);
-				}
+			updateTitle: (_id, _title, _keybinding) => {
+				// Title label hidden for minimal build
 			},
 
 			updateStyles: () => {
-				titleLabel.style.color = $this.titleForegroundColor ? $this.getColor($this.titleForegroundColor) || '' : '';
-				const borderColor = $this.titleBorderColor ? $this.getColor($this.titleBorderColor) : undefined;
+				const borderColor = this.titleBorderColor ? this.getColor(this.titleBorderColor) : undefined;
 				parent.style.borderBottom = borderColor ? `1px solid ${borderColor}` : '';
 			}
 		};

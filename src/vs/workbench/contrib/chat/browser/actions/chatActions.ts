@@ -398,13 +398,6 @@ class PrimaryOpenChatGlobalAction extends OpenChatGlobalAction {
 		super({
 			id: CHAT_OPEN_ACTION_ID,
 			title: localize2('openChat', "Open Chat"),
-			keybinding: {
-				weight: KeybindingWeight.WorkbenchContrib,
-				primary: KeyMod.CtrlCmd | KeyMod.Alt | KeyCode.KeyI,
-				mac: {
-					primary: KeyMod.CtrlCmd | KeyMod.WinCtrl | KeyCode.KeyI
-				}
-			},
 			menu: [{
 				id: MenuId.ChatTitleBarMenu,
 				group: 'a_open',

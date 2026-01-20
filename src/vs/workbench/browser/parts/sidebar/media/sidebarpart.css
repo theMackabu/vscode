@@ -16,8 +16,10 @@
 	margin-right: 4px;
 }
 
-.monaco-workbench .part.sidebar > .title {
-	background-color: var(--vscode-sideBarTitle-background);
+.monaco-workbench .part.sidebar > .title,
+.monaco-workbench .part.sidebar > .composite.title,
+.monaco-workbench .part.sidebar > .header-or-footer {
+	display: none !important;
 }
 
 .monaco-workbench .part.sidebar > .title > .title-label h2 {

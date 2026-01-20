@@ -261,12 +261,9 @@ export abstract class AbstractPaneCompositePart extends CompositePart<PaneCompos
 	}
 
 	private createEmptyPaneMessage(parent: HTMLElement): void {
+		// Disabled for minimal Amp build - don't show "drag a view" message
 		this.emptyPaneMessageElement = $('.empty-pane-message-area');
-
-		const messageElement = $('.empty-pane-message');
-		messageElement.textContent = localize('pane.emptyMessage', "Drag a view here to display.");
-
-		this.emptyPaneMessageElement.appendChild(messageElement);
+		this.emptyPaneMessageElement.style.display = 'none';
 		parent.appendChild(this.emptyPaneMessageElement);
 
 		const setDropBackgroundFeedback = (visible: boolean) => {

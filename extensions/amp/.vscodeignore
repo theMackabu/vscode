@@ -1,0 +1,10 @@
+# Include everything needed for the extension to run
+# Exclude development files
+.DS_Store
+node_modules/**
+src/**
+scripts/**
+test/**
+tsconfig.json
+*.ts
+!dist/**

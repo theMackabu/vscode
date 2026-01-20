@@ -17,7 +17,7 @@ import { IStorageService, StorageScope, StorageTarget } from '../../platform/sto
 import { IConfigurationChangeEvent, IConfigurationService, isConfigured } from '../../platform/configuration/common/configuration.js';
 import { ITitleService } from '../services/title/browser/titleService.js';
 import { ServicesAccessor } from '../../platform/instantiation/common/instantiation.js';
-import { StartupKind, ILifecycleService } from '../services/lifecycle/common/lifecycle.js';
+import { ILifecycleService } from '../services/lifecycle/common/lifecycle.js';
 import { getMenuBarVisibility, IPath, hasNativeTitlebar, hasCustomTitlebar, TitleBarSetting, CustomTitleBarVisibility, useWindowControlsOverlay, DEFAULT_EMPTY_WINDOW_SIZE, DEFAULT_WORKSPACE_WINDOW_SIZE, hasNativeMenu, MenuSettings } from '../../platform/window/common/window.js';
 import { IHostService } from '../services/host/browser/host.js';
 import { IBrowserWorkbenchEnvironmentService } from '../services/environment/browser/environmentService.js';
@@ -639,6 +639,12 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			resetLayout: Boolean(this.layoutOptions?.resetLayout)
 		});
 
+		// Force sidebar-only mode for Amp build
+		this.stateModel.setRuntimeValue(LayoutStateKeys.EDITOR_HIDDEN, true);
+		this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_HIDDEN, true);
+		this.stateModel.setRuntimeValue(LayoutStateKeys.AUXILIARYBAR_HIDDEN, true);
+		this.stateModel.setRuntimeValue(LayoutStateKeys.SIDEBAR_HIDDEN, false);
+
 		this._register(this.stateModel.onDidChangeState(change => {
 			if (change.key === LayoutStateKeys.ACTIVITYBAR_HIDDEN) {
 				this.setActivityBarHidden(change.value as boolean);
@@ -703,27 +709,10 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		};
 
 		// Sidebar View Container To Restore
+		// For minimal Amp build: always restore the Amp extension sidebar
 		if (this.isVisible(Parts.SIDEBAR_PART)) {
-			let viewContainerToRestore = this.storageService.get(SidebarPart.activeViewletSettingsKey, StorageScope.WORKSPACE, this.viewDescriptorService.getDefaultViewContainer(ViewContainerLocation.Sidebar)?.id);
-			if (
-				!this.environmentService.isBuilt ||
-				lifecycleService.startupKind === StartupKind.ReloadedWindow ||
-				this.environmentService.isExtensionDevelopment && !this.environmentService.extensionTestsLocationURI
-			) {
-				// allow to restore a non-default viewlet in development mode or when window reloads
-			} else if (
-				viewContainerToRestore !== this.viewDescriptorService.getDefaultViewContainer(ViewContainerLocation.Sidebar)?.id &&
-				viewContainerToRestore !== this.viewDescriptorService.getDefaultViewContainer(ViewContainerLocation.AuxiliaryBar)?.id
-			) {
-				// fallback to default viewlet otherwise if the viewlet is not a default viewlet
-				viewContainerToRestore = this.viewDescriptorService.getDefaultViewContainer(ViewContainerLocation.Sidebar)?.id;
-			}
-
-			if (viewContainerToRestore) {
-				this.state.initialization.views.containerToRestore.sideBar = viewContainerToRestore;
-			} else {
-				this.stateModel.setRuntimeValue(LayoutStateKeys.SIDEBAR_HIDDEN, true);
-			}
+			const viewContainerToRestore = 'workbench.view.extension.sourcegraph-amp';
+			this.state.initialization.views.containerToRestore.sideBar = viewContainerToRestore;
 		}
 
 		// Panel View Container To Restore
@@ -1050,13 +1039,14 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			// Restoring views could mean that sidebar already
 			// restored, as such we need to test again
 			await restoreDefaultViewsPromise;
-			if (!this.state.initialization.views.containerToRestore.sideBar) {
-				return;
-			}
+
+			// For minimal Amp build: wait for extensions to load, then open Amp sidebar
+			const ampViewContainerId = 'workbench.view.extension.sourcegraph-amp';
+			await this.extensionService.whenInstalledExtensionsRegistered();
 
 			mark('code/willRestoreViewlet');
 
-			await this.openViewContainer(ViewContainerLocation.Sidebar, this.state.initialization.views.containerToRestore.sideBar);
+			await this.openViewContainer(ViewContainerLocation.Sidebar, ampViewContainerId);
 
 			mark('code/didRestoreViewlet');
 		})());
@@ -1809,9 +1799,10 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// The editor and panel cannot be hidden at the same time
 		// unless we have a maximized auxiliary bar
-		if (hidden && !this.isVisible(Parts.PANEL_PART) && !this.isAuxiliaryBarMaximized()) {
-			this.setPanelHidden(false, true);
-		}
+		// (Disabled for Amp build - sidebar-only mode is intended)
+		// if (hidden && !this.isVisible(Parts.PANEL_PART) && !this.isAuxiliaryBarMaximized()) {
+		// 	this.setPanelHidden(false, true);
+		// }
 	}
 
 	getLayoutClasses(): string[] {
@@ -2757,7 +2748,7 @@ const LayoutStateKeys = {
 	// Part Visibility
 	ACTIVITYBAR_HIDDEN: new RuntimeStateKey<boolean>('activityBar.hidden', StorageScope.WORKSPACE, StorageTarget.MACHINE, false, true),
 	SIDEBAR_HIDDEN: new RuntimeStateKey<boolean>('sideBar.hidden', StorageScope.WORKSPACE, StorageTarget.MACHINE, false),
-	EDITOR_HIDDEN: new RuntimeStateKey<boolean>('editor.hidden', StorageScope.WORKSPACE, StorageTarget.MACHINE, false),
+	EDITOR_HIDDEN: new RuntimeStateKey<boolean>('editor.hidden', StorageScope.WORKSPACE, StorageTarget.MACHINE, true), // hidden by default for Amp
 	PANEL_HIDDEN: new RuntimeStateKey<boolean>('panel.hidden', StorageScope.WORKSPACE, StorageTarget.MACHINE, true),
 	AUXILIARYBAR_HIDDEN: new RuntimeStateKey<boolean>('auxiliaryBar.hidden', StorageScope.WORKSPACE, StorageTarget.MACHINE, true),
 	STATUSBAR_HIDDEN: new RuntimeStateKey<boolean>('statusBar.hidden', StorageScope.WORKSPACE, StorageTarget.MACHINE, false, true)
@@ -2958,13 +2949,14 @@ class LayoutStateModel extends Disposable {
 		}
 
 		// Both editor and panel should not be hidden on startup unless auxiliary bar is maximized
-		if (
-			this.getRuntimeValue(LayoutStateKeys.PANEL_HIDDEN) &&
-			this.getRuntimeValue(LayoutStateKeys.EDITOR_HIDDEN) &&
-			!this.getRuntimeValue(LayoutStateKeys.AUXILIARYBAR_WAS_LAST_MAXIMIZED)
-		) {
-			this.setRuntimeValue(LayoutStateKeys.EDITOR_HIDDEN, false);
-		}
+		// (Disabled for Amp build - sidebar-only mode is intended)
+		// if (
+		// 	this.getRuntimeValue(LayoutStateKeys.PANEL_HIDDEN) &&
+		// 	this.getRuntimeValue(LayoutStateKeys.EDITOR_HIDDEN) &&
+		// 	!this.getRuntimeValue(LayoutStateKeys.AUXILIARYBAR_WAS_LAST_MAXIMIZED)
+		// ) {
+		// 	this.setRuntimeValue(LayoutStateKeys.EDITOR_HIDDEN, false);
+		// }
 
 		// Restrict auxiliary bar size in case of small window dimensions
 		if (this.isNew[StorageScope.WORKSPACE] && configuration.mainContainerDimension.width <= DEFAULT_WORKSPACE_WINDOW_DIMENSIONS.width) {

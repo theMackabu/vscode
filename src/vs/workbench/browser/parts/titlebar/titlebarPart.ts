@@ -18,7 +18,7 @@ import { IThemeService } from '../../../../platform/theme/common/themeService.js
 import { TITLE_BAR_ACTIVE_BACKGROUND, TITLE_BAR_ACTIVE_FOREGROUND, TITLE_BAR_INACTIVE_FOREGROUND, TITLE_BAR_INACTIVE_BACKGROUND, TITLE_BAR_BORDER, WORKBENCH_BACKGROUND } from '../../../common/theme.js';
 import { isMacintosh, isWindows, isLinux, isWeb, isNative, platformLocale } from '../../../../base/common/platform.js';
 import { Color } from '../../../../base/common/color.js';
-import { EventType, EventHelper, Dimension, append, $, addDisposableListener, prepend, reset, getWindow, getWindowId, isAncestor, getActiveDocument, isHTMLElement } from '../../../../base/browser/dom.js';
+import { EventType, EventHelper, Dimension, append, $, addDisposableListener, prepend, reset, getWindow, getWindowId, getActiveDocument } from '../../../../base/browser/dom.js';
 import { CustomMenubarControl } from './menubarControl.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
@@ -29,7 +29,7 @@ import { Action2, IMenu, IMenuService, MenuId, registerAction2 } from '../../../
 import { IContextKey, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { IHostService } from '../../../services/host/browser/host.js';
 import { WindowTitle } from './windowTitle.js';
-import { CommandCenterControl } from './commandCenterControl.js';
+import { CommandCenterControl, OpenFolderControl } from './commandCenterControl.js';
 import { Categories } from '../../../../platform/action/common/actionCommonCategories.js';
 import { WorkbenchToolBar } from '../../../../platform/actions/browser/toolbar.js';
 import { ACCOUNTS_ACTIVITY_ID, GLOBAL_ACTIVITY_ID } from '../../../common/activity.js';
@@ -459,6 +459,23 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 			this.appIcon = prepend(this.leftContent, $('a.window-appicon'));
 		}
 
+		// Amp branding (top left, after traffic lights on macOS)
+		if (!this.isAuxiliary) {
+			const ampBranding = append(this.leftContent, $('div.amp-branding'));
+			ampBranding.textContent = 'Amp';
+			const leftPadding = isMacintosh ? '78px' : '12px';
+			ampBranding.style.cssText = `
+				font-weight: 600;
+				font-size: 13px;
+				padding-left: ${leftPadding};
+				padding-right: 12px;
+				display: flex;
+				align-items: center;
+				height: 100%;
+				-webkit-app-region: drag;
+			`;
+		}
+
 		// Draggable region that we can manipulate for #52522
 		this.dragRegion = prepend(this.rootContainer, $('div.titlebar-drag-region'));
 
@@ -475,6 +492,22 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 		// Title
 		this.title = append(this.centerContent, $('div.window-title'));
 		this.createTitle();
+
+		// Amp build: Add Open Folder button to the right side
+		if (!this.isAuxiliary) {
+			const openFolderContainer = append(this.rootContainer, $('div.open-folder-container'));
+			openFolderContainer.style.cssText = `
+				position: absolute;
+				right: 12px;
+				top: 0;
+				height: 100%;
+				display: flex;
+				align-items: center;
+			`;
+			const openFolderControl = this.instantiationService.createInstance(OpenFolderControl);
+			append(openFolderContainer, openFolderControl.element);
+			this._register(openFolderControl);
+		}
 
 		// Create Toolbar Actions
 		if (hasCustomTitlebar(this.configurationService, this.titleBarStyle)) {
@@ -519,31 +552,16 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 			}
 		}
 
-		// Context menu over title bar: depending on the OS and the location of the click this will either be
-		// the overall context menu for the entire title bar or a specific title context menu.
-		// Windows / Linux: we only support the overall context menu on the title bar
-		// macOS: we support both the overall context menu and the title context menu.
-		//        in addition, we allow Cmd+click to bring up the title context menu.
+		// Amp build: Disable context menu on title bar
 		{
 			this._register(addDisposableListener(this.rootContainer, EventType.CONTEXT_MENU, e => {
 				EventHelper.stop(e);
-
-				let targetMenu: MenuId;
-				if (isMacintosh && isHTMLElement(e.target) && isAncestor(e.target, this.title)) {
-					targetMenu = MenuId.TitleBarTitleContext;
-				} else {
-					targetMenu = MenuId.TitleBarContext;
-				}
-
-				this.onContextMenu(e, targetMenu);
 			}));
 
 			if (isMacintosh) {
 				this._register(addDisposableListener(this.title, EventType.MOUSE_DOWN, e => {
 					if (e.metaKey) {
 						EventHelper.stop(e, true /* stop bubbling to prevent command center from opening */);
-
-						this.onContextMenu(e, MenuId.TitleBarTitleContext);
 					}
 				}, true /* capture phase to prevent command center from opening */));
 			}
@@ -566,7 +584,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 				this.titleDisposables.add(this.windowTitle.onDidChange(() => {
 					this.title.textContent = this.windowTitle.value;
 					if (this.lastLayoutDimensions) {
-						this.updateLayout(this.lastLayoutDimensions); // layout menubar and other renderings in the titlebar
+						this.updateLayout(this.lastLayoutDimensions);
 					}
 				}));
 			} else {
@@ -574,7 +592,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 			}
 		}
 
-		// Menu Title
+		// Menu Title (Command Center)
 		else {
 			const commandCenter = this.instantiationService.createInstance(CommandCenterControl, this.windowTitle, this.hoverDelegate);
 			reset(this.title, commandCenter.element);

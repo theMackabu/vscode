@@ -299,10 +299,6 @@ export class ToggleSidebarVisibilityAction extends Action2 {
 			},
 			category: Categories.View,
 			f1: true,
-			keybinding: {
-				weight: KeybindingWeight.WorkbenchContrib,
-				primary: KeyMod.CtrlCmd | KeyCode.KeyB
-			},
 			menu: [
 				{
 					id: MenuId.LayoutControlMenuSubmenu,

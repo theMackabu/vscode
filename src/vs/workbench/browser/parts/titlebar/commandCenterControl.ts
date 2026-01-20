@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { isActiveDocument, reset } from '../../../../base/browser/dom.js';
+import { $, isActiveDocument, reset } from '../../../../base/browser/dom.js';
 import { BaseActionViewItem, IBaseActionViewItemOptions } from '../../../../base/browser/ui/actionbar/actionViewItems.js';
 import { getDefaultHoverDelegate } from '../../../../base/browser/ui/hover/hoverDelegateFactory.js';
 import { IHoverDelegate } from '../../../../base/browser/ui/hover/hoverDelegate.js';
@@ -15,13 +15,73 @@ import { DisposableStore } from '../../../../base/common/lifecycle.js';
 import { localize } from '../../../../nls.js';
 import { createActionViewItem } from '../../../../platform/actions/browser/menuEntryActionViewItem.js';
 import { HiddenItemStrategy, MenuWorkbenchToolBar, WorkbenchToolBar } from '../../../../platform/actions/browser/toolbar.js';
-import { MenuId, MenuRegistry, SubmenuItemAction } from '../../../../platform/actions/common/actions.js';
+import { MenuId, SubmenuItemAction } from '../../../../platform/actions/common/actions.js';
+import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
 import { IQuickInputService } from '../../../../platform/quickinput/common/quickInput.js';
 import { WindowTitle } from './windowTitle.js';
 import { IEditorGroupsService } from '../../../services/editor/common/editorGroupsService.js';
 import { IHoverService } from '../../../../platform/hover/browser/hover.js';
+
+export class OpenFolderControl {
+
+	private readonly _disposables = new DisposableStore();
+
+	readonly element: HTMLElement;
+
+	constructor(
+		@ICommandService private readonly commandService: ICommandService,
+		@IHoverService private readonly hoverService: IHoverService,
+	) {
+		this.element = $('button.open-folder-button');
+		this.element.setAttribute('role', 'button');
+		this.element.style.cssText = `
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			padding: 4px 10px;
+			border: none;
+			background: transparent;
+			color: inherit;
+			cursor: pointer;
+			font-size: 12px;
+			border-radius: 4px;
+			height: 22px;
+			-webkit-app-region: no-drag;
+		`;
+
+		const icon = renderIcon(Codicon.folder);
+		icon.style.fontSize = '14px';
+		this.element.appendChild(icon);
+
+		const label = document.createElement('span');
+		label.textContent = localize('openFolder', "Open Folder");
+		this.element.appendChild(label);
+
+		this._disposables.add(this.hoverService.setupManagedHover(
+			getDefaultHoverDelegate('mouse'),
+			this.element,
+			localize('openFolderTooltip', "Open a folder to get started")
+		));
+
+		this.element.addEventListener('click', () => {
+			this.commandService.executeCommand('workbench.action.files.openFolder');
+		});
+
+		this.element.addEventListener('mouseenter', () => {
+			this.element.style.background = 'var(--vscode-toolbar-hoverBackground)';
+		});
+
+		this.element.addEventListener('mouseleave', () => {
+			this.element.style.background = 'transparent';
+		});
+	}
+
+	dispose(): void {
+		this._disposables.dispose();
+	}
+}
 
 export class CommandCenterControl {
 
@@ -229,9 +289,10 @@ class CommandCenterCenterViewItem extends BaseActionViewItem {
 	}
 }
 
-MenuRegistry.appendMenuItem(MenuId.CommandCenter, {
-	submenu: MenuId.CommandCenterCenter,
-	title: localize('title3', "Command Center"),
-	icon: Codicon.shield,
-	order: 101,
-});
+// Disabled for Amp build - Command Center is hidden
+// MenuRegistry.appendMenuItem(MenuId.CommandCenter, {
+// 	submenu: MenuId.CommandCenterCenter,
+// 	title: localize('title3', "Command Center"),
+// 	icon: Codicon.shield,
+// 	order: 101,
+// });
