@@ -1,1165 +1,1105 @@
 {
-	"name": "amp",
-	"description": "The frontier coding agent.",
-	"private": true,
-	"displayName": "Amp (Research Preview)",
-	"version": "0.0.1768925555",
-	"publisher": "sourcegraph",
-	"license": "Apache-2.0",
-	"categories": [
-		"AI",
-		"Chat",
-		"Programming Languages",
-		"Machine Learning"
-	],
-	"keywords": [
-		"sourcegraph",
-		"amp",
-		"amp code",
-		"ampcode",
-		"ai",
-		"assistant",
-		"llm",
-		"Claude",
-		"Claude Sonnet 4.5",
-		"GPT-5",
-		"agent",
-		"free",
-		"Claude Sonnet"
-	],
-	"icon": "./resources/amp-icon.png",
-	"scripts": {
-		"dev": "pnpm run -s dev:desktop",
-		"dev:insiders": "pnpm run -s dev:desktop:insiders",
-		"dev:watch": "NODE_ENV=development bun run scripts/watch.ts",
-		"start:dev:desktop": "node scripts/start-dev.js",
-		"start:dev:desktop:insiders": "node scripts/start-dev.js --insiders",
-		"dev:desktop": "pnpm run -s build:dev:desktop && pnpm run start:dev:desktop",
-		"dev:desktop:insiders": "pnpm run -s build:dev:desktop && pnpm run start:dev:desktop:insiders",
-		"build:dev:desktop": "NODE_ENV=development bun run scripts/build.ts",
-		"build": "pnpm run -s _build:extension && pnpm run -s _build:web",
-		"build:production": "pnpm run -s _build:extension:production && pnpm run -s _build:web:production",
-		"_build:extension": "NODE_ENV=development bun run scripts/build.ts",
-		"_build:extension:production": "NODE_ENV=production bun run scripts/build.ts",
-		"_build:web": "pnpm -C ../web run build && cp -R ../web/build dist/web-build",
-		"_build:web:production": "pnpm -C ../web run build:production && cp -R ../web/build dist/web-build",
-		"build:icon-font": "npx -y svgtofont --sources ./icon-font/svg --output ./icon-font/build && cp ./icon-font/build/amp-icons.woff ./resources",
-		"dev:forks": "pnpm dev:vsix && cursor --install-extension dist/amp-dev.vsix --force && windsurf --install-extension dist/amp-dev.vsix --force",
-		"dev:vsix": "pnpm run -s build && vsce package --no-dependencies --pre-release --out dist/amp-dev.vsix && code --install-extension dist/amp-dev.vsix --force",
-		"dev:insiders:vsix": "pnpm run -s build && vsce package --no-dependencies --pre-release --out dist/amp-dev.vsix && code-insiders --install-extension dist/amp-dev.vsix --force",
-		"prod:vsix": "pnpm run -s build:production && vsce package --no-dependencies --pre-release --out dist/amp-prod.vsix && code --install-extension dist/amp-prod.vsix --force",
-		"prod:vsix:test-manual": "bun run scripts/vsix-test-manual.ts",
-		"prod:vsix:test-ci": "bun run scripts/vsix-test-ci.ts",
-		"test": "vitest run",
-		"test:dev": "vitest"
-	},
-	"homepage": "https://ampcode.com",
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/sourcegraph/amp",
-		"directory": "vscode"
-	},
-	"author": {
-		"name": "The Amp Team",
-		"email": "amp-devs@ampcode.com"
-	},
-	"engines": {
-		"vscode": "^1.79.0",
-		"node": ">=22.0.0"
-	},
-	"main": "./dist/extension.cjs",
-	"activationEvents": [
-		"onStartupFinished"
-	],
-	"extensionDependencies": [
-		"vscode.git"
-	],
-	"contributes": {
-		"languages": [
-			{
-				"id": "jsonc",
-				"filenamePatterns": [
-					"**/Library/Application Support/ampcode/managed-settings.json",
-					"**/etc/ampcode/managed-settings.json",
-					"**/ProgramData/ampcode/managed-settings.json"
-				]
-			}
-		],
-		"viewsContainers": {
-			"activitybar": [
-				{
-					"id": "sourcegraph-amp",
-					"title": "Amp",
-					"icon": "./resources/amp-mark.svg"
-				}
-			]
-		},
-		"views": {
-			"sourcegraph-amp": [
-				{
-					"type": "webview",
-					"id": "amp.sidebarView",
-					"name": "Amp",
-					"icon": "./resources/amp-mark.svg",
-					"visibility": "visible"
-				},
-				{
-					"type": "webview",
-					"id": "amp.reviewPanel",
-					"name": "Review",
-					"icon": "$(compare-changes)",
-					"visibility": "visible",
-					"when": "config.amp.review.separatePanel"
-				}
-			]
-		},
-		"commands": [
-			{
-				"command": "amp.agent.newThread",
-				"title": "New Thread",
-				"category": "Amp",
-				"icon": "$(add)"
-			},
-			{
-				"command": "amp.agent.newWindow",
-				"title": "New Agent Window",
-				"category": "Amp",
-				"icon": "$(browser)",
-				"enablement": "amp.activated"
-			},
-			{
-				"command": "amp.agent.toggleVisibility",
-				"title": "Toggle Agent",
-				"category": "Amp"
-			},
-			{
-				"command": "amp.agent.openReview",
-				"title": "Open Amp Review",
-				"category": "Amp",
-				"icon": "$(compare-changes)",
-				"enablement": "amp.activated"
-			},
-			{
-				"command": "amp.agent.openAgents",
-				"title": "Open Agents",
-				"category": "Amp",
-				"enablement": "amp.activated"
-			},
-			{
-				"command": "amp.agent.focusPromptEditor",
-				"title": "Focus Prompt Editor",
-				"category": "Amp"
-			},
-			{
-				"command": "amp.agent.addSelectionToPromptEditor",
-				"title": "Add Selection to Prompt",
-				"category": "Amp",
-				"enablement": "editorHasSelection"
-			},
-			{
-				"command": "amp.agent.switchAgentMode",
-				"title": "Switch Agent Mode for Current Thread",
-				"category": "Amp",
-				"enablement": "amp.hasMultipleVisibleModes"
-			},
-			{
-				"command": "amp.agent.findInThread",
-				"title": "Find in Thread",
-				"category": "Amp",
-				"enablement": "amp.agent.active"
-			},
-			{
-				"command": "amp.agent.collapseAllInThread",
-				"title": "Collapse All Blocks in Thread",
-				"category": "Amp"
-			},
-			{
-				"command": "amp.agent.expandAllInThread",
-				"title": "Expand All Blocks in Thread",
-				"category": "Amp"
-			},
-			{
-				"command": "amp.agent.expandToggleInThread",
-				"title": "Toggle Expand All Blocks in Thread",
-				"category": "Amp"
-			},
-			{
-				"command": "amp.agent.toggleThreadSwitcher",
-				"title": "Switch to Thread...",
-				"category": "Amp",
-				"enablement": "amp.agent.active"
-			},
-			{
-				"command": "amp.agent.navigateThreadPrevious",
-				"title": "Navigate to Previous Thread",
-				"category": "Amp",
-				"enablement": "amp.agent.active && amp.agent.activeView == 'sidebar'"
-			},
-			{
-				"command": "amp.agent.navigateThreadNext",
-				"title": "Navigate to Next Thread",
-				"category": "Amp",
-				"enablement": "amp.agent.active && amp.agent.activeView == 'sidebar'"
-			},
-			{
-				"command": "amp.openThreadJSON",
-				"title": "Open Thread JSON",
-				"category": "Amp",
-				"enablement": "amp.isDevelopmentMode || amp.isSourcegraphTeammate"
-			},
-			{
-				"command": "amp.testThreadSummary",
-				"title": "Test Thread Summary",
-				"category": "Amp",
-				"enablement": "amp.isDevelopmentMode"
-			},
-			{
-				"command": "amp.tab.quickPickMenu",
-				"title": "Show Tab Menu",
-				"category": "Amp",
-				"icon": "$(debug)",
-				"enablement": "amp.activated"
-			},
-			{
-				"command": "amp.tab.manualTrigger",
-				"title": "Tab Manual Trigger",
-				"category": "Amp",
-				"enablement": "amp.activated && config.amp.tab.enabled"
-			},
-			{
-				"command": "amp.tab.enable",
-				"title": "Enable Tab",
-				"category": "Amp",
-				"enablement": "amp.activated && !config.amp.tab.enabled"
-			},
-			{
-				"command": "amp.tab.disable",
-				"title": "Disable Tab",
-				"category": "Amp",
-				"enablement": "amp.activated && config.amp.tab.enabled"
-			},
-			{
-				"command": "amp.tab.toggleForCurrentDocument",
-				"title": "Toggle Tab for Current Document",
-				"category": "Amp",
-				"enablement": "amp.activated && config.amp.tab.enabled"
-			},
-			{
-				"command": "amp.tab.debugInfo",
-				"title": "Open Tab Debug Info",
-				"category": "Amp",
-				"enablement": "amp.activated && config.amp.tab.enabled"
-			},
-			{
-				"command": "amp.tab.resetDeprecationNotice",
-				"title": "Reset Tab Deprecation Notice (Dev)",
-				"category": "Amp",
-				"enablement": "amp.activated && config.amp.tab.enabled"
-			},
-			{
-				"command": "amp.mcp.restartServers",
-				"title": "Restart MCP Servers",
-				"category": "Amp"
-			},
-			{
-				"command": "amp.connect.reconnect",
-				"title": "Reconnect",
-				"category": "Amp",
-				"enablement": "amp.activated"
-			},
-			{
-				"command": "amp.agent.editUserPermissions",
-				"title": "Edit User Permissions",
-				"category": "Amp"
-			},
-			{
-				"command": "amp.agent.editWorkspacePermissions",
-				"title": "Edit Workspace Permissions",
-				"category": "Amp"
-			},
-			{
-				"command": "amp.commandPalette.show",
-				"title": "Show Amp Command Palette",
-				"category": "Amp",
-				"icon": "$(list-flat)"
-			}
-		],
-		"menus": {
-			"editor/context": [
-				{
-					"command": "amp.agent.addSelectionToPromptEditor",
-					"when": "editorHasSelection",
-					"group": "amp@1"
-				}
-			]
-		},
-		"keybindings": [
-			{
-				"command": "amp.agent.newThread",
-				"key": "ctrl+l",
-				"mac": "cmd+l",
-				"when": "amp.primaryShortcuts"
-			},
-			{
-				"command": "amp.agent.newThread",
-				"key": "ctrl+alt+j",
-				"mac": "cmd+alt+j",
-				"when": "!amp.primaryShortcuts"
-			},
-			{
-				"command": "amp.agent.newWindow",
-				"key": "ctrl+shift+l",
-				"mac": "cmd+shift+l"
-			},
-			{
-				"command": "amp.agent.toggleVisibility",
-				"key": "ctrl+i",
-				"mac": "cmd+i",
-				"when": "amp.primaryShortcuts"
-			},
-			{
-				"command": "amp.agent.toggleVisibility",
-				"key": "ctrl+alt+u",
-				"mac": "cmd+alt+u",
-				"when": "!amp.primaryShortcuts"
-			},
-			{
-				"command": "amp.agent.findInThread",
-				"key": "ctrl+f",
-				"mac": "cmd+f",
-				"when": "amp.agent.active"
-			},
-			{
-				"command": "amp.agent.toggleThreadSwitcher",
-				"key": "ctrl+k",
-				"mac": "cmd+k",
-				"when": "amp.agent.active && amp.agent.activeViewType != 'amp.reviewPanel'"
-			},
-			{
-				"command": "amp.agent.navigateThreadPrevious",
-				"key": "ctrl+shift+[",
-				"mac": "cmd+shift+[",
-				"when": "amp.agent.active && amp.agent.activeView == 'sidebar'"
-			},
-			{
-				"command": "amp.agent.navigateThreadNext",
-				"key": "ctrl+shift+]",
-				"mac": "cmd+shift+]",
-				"when": "amp.agent.active && amp.agent.activeView == 'sidebar'"
-			},
-			{
-				"command": "amp.agent.savePermissions",
-				"key": "ctrl+s",
-				"mac": "cmd+s",
-				"enablement": "editorTextFocus && resourcePath =~ /[\\\\/]amp[\\\\/]permissions-.*\\.sh$/i",
-				"when": "editorTextFocus && resourcePath =~ /[\\\\/]amp[\\\\/]permissions-.*\\.sh$/i"
-			},
-			{
-				"command": "amp.agent.openReview",
-				"key": "ctrl+;",
-				"mac": "cmd+;"
-			},
-			{
-				"command": "amp.agent.openAgents",
-				"key": "ctrl+alt+i",
-				"mac": "cmd+alt+i"
-			},
-			{
-				"command": "-extension.vim_tab",
-				"key": "tab",
-				"when": "editorTextFocus && vim.active && vim.mode != 'Insert' && !inlineEditIsVisible && !inDebugRepl"
-			},
-			{
-				"command": "-vscode-neovim.send",
-				"key": "tab",
-				"when": "neovim.init && (editorTextFocus && neovim.mode != insert && editorLangId not in neovim.editorLangIdExclusions || neovim.recording)"
-			},
-			{
-				"command": "amp.tab.accept",
-				"key": "tab",
-				"when": "editorTextFocus && amp.activated && amp.tab.active && !amp.nextCursorSuggested && !amp.editorHasMultipleLineSelection"
-			},
-			{
-				"command": "amp.tab.dismiss",
-				"key": "escape",
-				"when": "editorTextFocus && amp.activated && amp.tab.active && !amp.nextCursorSuggested && !suggestWidgetVisible && !amp.editorHasMultipleLineSelection"
-			},
-			{
-				"command": "amp.nextCursor.accept",
-				"key": "tab",
-				"when": "editorTextFocus && amp.activated && amp.nextCursorSuggested && !amp.editorHasMultipleLineSelection"
-			},
-			{
-				"command": "amp.nextCursor.discard",
-				"key": "escape",
-				"when": "editorTextFocus && amp.activated && amp.nextCursorSuggested && !suggestWidgetVisible && !amp.editorHasMultipleLineSelection"
-			},
-			{
-				"command": "amp.autoImport.accept",
-				"key": "tab",
-				"when": "editorTextFocus && amp.activated && config.amp.tab.enabled && amp.autoImportSuggested && !amp.editorHasMultipleLineSelection"
-			},
-			{
-				"command": "amp.autoImport.discard",
-				"key": "escape",
-				"when": "editorTextFocus && amp.activated && config.amp.tab.enabled && amp.autoImportSuggested && !amp.editorHasMultipleLineSelection"
-			},
-			{
-				"command": "amp.commandPalette.show",
-				"key": "ctrl+shift+a",
-				"mac": "cmd+shift+a",
-				"when": "amp.activated"
-			},
-			{
-				"command": "amp.agent.switchAgentMode",
-				"key": "ctrl+shift+m",
-				"mac": "cmd+shift+m",
-				"when": "amp.activated && amp.hasMultipleVisibleModes"
-			}
-		],
-		"configuration": {
-			"type": "object",
-			"title": "Amp",
-			"properties": {
-				"amp.url": {
-					"type": "string",
-					"examples": [
-						"https://ampcode.com/"
-					],
-					"description": "URL to the Amp server, usually https://ampcode.com/",
-					"scope": "application"
-				},
-				"amp.workerUrl": {
-					"type": "string",
-					"examples": [
-						"http://localhost:8787"
-					],
-					"description": "URL to the Cloudflare Worker for agent loop operations. Defaults to http://localhost:8787 for local development.",
-					"scope": "application"
-				},
-				"amp.notifications.enabled": {
-					"type": "boolean",
-					"default": true,
-					"description": "Play notification sound when done or blocked",
-					"scope": "window"
-				},
-				"amp.network.timeout": {
-					"type": "number",
-					"default": 30,
-					"minimum": 5,
-					"maximum": 600,
-					"description": "How many seconds to wait for network requests to the Amp server before timing out. Increase this value if you have a slow network connection.",
-					"scope": "application"
-				},
-				"amp.mcpServers": {
-					"type": "object",
-					"description": "Model Context Protocol servers that expose tools",
-					"additionalProperties": {
-						"type": "object",
-						"oneOf": [
-							{
-								"properties": {
-									"command": {
-										"type": "string"
-									},
-									"args": {
-										"type": "array",
-										"items": {
-											"type": "string"
-										}
-									},
-									"env": {
-										"type": "object",
-										"additionalProperties": {
-											"type": "string"
-										}
-									}
-								},
-								"required": [
-									"command"
-								]
-							},
-							{
-								"properties": {
-									"url": {
-										"type": "string"
-									},
-									"headers": {
-										"type": "object",
-										"description": "HTTP headers to send with requests to the MCP server",
-										"additionalProperties": {
-											"type": "string"
-										}
-									},
-									"oauth": {
-										"type": "object",
-										"description": "OAuth 2.0 configuration for MCP server authentication",
-										"properties": {
-											"clientId": {
-												"type": "string",
-												"description": "OAuth client ID"
-											},
-											"clientSecret": {
-												"type": "string",
-												"description": "OAuth client secret (optional for public clients)"
-											},
-											"authUrl": {
-												"type": "string",
-												"description": "OAuth authorization endpoint URL"
-											},
-											"tokenUrl": {
-												"type": "string",
-												"description": "OAuth token endpoint URL"
-											},
-											"scopes": {
-												"type": "array",
-												"description": "OAuth scopes to request",
-												"items": {
-													"type": "string"
-												}
-											},
-											"redirectUrl": {
-												"type": "string",
-												"description": "OAuth redirect URL (defaults to http://localhost:8976/oauth/callback)"
-											}
-										}
-									}
-								},
-								"required": [
-									"url"
-								]
-							}
-						]
-					}
-				},
-				"amp.mcpTrustedServers": {
-					"type": "array",
-					"markdownDescription": "MCP server trust decisions. **Security Note:** This setting is only read from user settings, never workspace settings, to prevent malicious repositories from auto-approving MCP servers.",
-					"scope": "application",
-					"items": {
-						"type": "object",
-						"properties": {
-							"serverName": {
-								"type": "string",
-								"description": "MCP server name"
-							},
-							"specHash": {
-								"type": "string",
-								"description": "Hash of the server configuration"
-							},
-							"allow": {
-								"type": "boolean",
-								"description": "Whether this server is approved"
-							}
-						},
-						"required": [
-							"serverName",
-							"specHash",
-							"allow"
-						]
-					}
-				},
-				"amp.workspaces": {
-					"type": "array",
-					"markdownDescription": "Workspace-level configuration. This setting is only read from user settings, never workspace settings.",
-					"scope": "application",
-					"items": {
-						"type": "object",
-						"properties": {
-							"path": {
-								"type": "string",
-								"description": "Absolute path to the workspace"
-							},
-							"allowAllMcpServers": {
-								"type": "boolean",
-								"description": "Whether to automatically trust all MCP servers in this workspace"
-							}
-						},
-						"required": [
-							"path"
-						]
-					}
-				},
-				"amp.mcpPermissions": {
-					"type": "array",
-					"description": "Permissions for Model Context Protocol (MCP) servers. Controls which MCP servers can be used.",
-					"items": {
-						"type": "object",
-						"properties": {
-							"matches": {
-								"$ref": "https://static.ampcode.com/schemas/permissions.schema.json#/$defs/permissionMatchCondition"
-							},
-							"action": {
-								"type": "string",
-								"enum": [
-									"allow",
-									"reject"
-								],
-								"description": "Whether to allow or reject MCP servers matching the condition"
-							}
-						},
-						"required": [
-							"matches",
-							"action"
-						],
-						"additionalProperties": false
-					},
-					"default": [],
-					"scope": "application"
-				},
-				"amp.permissions": {
-					"$ref": "https://static.ampcode.com/schemas/permissions.schema.json",
-					"description": "Entries checked in sequence to configure tool permissions",
-					"default": []
-				},
-				"amp.experimental.codeReviewSkill": {
-					"type": "boolean",
-					"default": false,
-					"description": "Enable hierarchical code review skill using .agents/codereview/ folders with isolated subagent checks.",
-					"scope": "window"
-				},
-				"amp.experimental.promptAutocomplete.verboseLogging": {
-					"type": "boolean",
-					"default": false,
-					"markdownDescription": "Enable verbose logging for prompt autocomplete.",
-					"scope": "application"
-				},
-				"amp.experimental.tools": {
-					"type": "array",
-					"description": "Enable experimental tools by name. Available tools: kraken",
-					"items": {
-						"type": "string"
-					},
-					"default": [],
-					"scope": "application"
-				},
-				"amp.experimental.modes": {
-					"type": "array",
-					"description": "Enable experimental agent modes by name. Available modes: deep",
-					"items": {
-						"type": "string"
-					},
-					"default": [],
-					"scope": "application"
-				},
-				"amp.experimental.walkthroughs": {
-					"type": "boolean",
-					"default": false,
-					"description": "Enable experimental walkthroughs feature.",
-					"scope": "application"
-				},
-				"amp.tools.disable": {
-					"type": "array",
-					"markdownDescription": "Disable specific tools by name. Glob patterns using * are supported\n\nExamples:\n- Disable edit_file: `[\"builtin:edit_file\"]`\n- Disable all playwright tab tools: `[\"mcp__playwright__browser_tab*\"]`",
-					"items": {
-						"type": "string"
-					},
-					"default": []
-				},
-				"amp.skills.path": {
-					"type": "string",
-					"markdownDescription": "Path to additional directories containing skills. Supports colon-separated paths (semicolon on Windows). Use `~` for home directory.",
-					"scope": "window"
-				},
-				"amp.toolbox.path": {
-					"type": "string",
-					"markdownDescription": "Path to the directory containing toolbox scripts. Supports colon-separated paths.",
-					"scope": "window"
-				},
-				"amp.dangerouslyAllowAll": {
-					"type": "boolean",
-					"description": "If true, never ask for confirmation when running commands",
-					"scope": "window",
-					"default": false
-				},
-				"amp.model.sonnet": {
-					"type": "boolean",
-					"description": "(Deprecated) Use large mode instead. See https://ampcode.com/news/large-mode",
-					"scope": "window",
-					"default": false,
-					"deprecationMessage": "This setting has been removed. Use large mode instead: set amp.experimental.agentMode to 'large'. See https://ampcode.com/news/large-mode"
-				},
-				"amp.guardedFiles.allowlist": {
-					"type": "array",
-					"description": "Glob patterns for files that should bypass guarded file protection. Files matching these patterns can be modified without user confirmation.",
-					"items": {
-						"type": "string"
-					},
-					"default": [],
-					"scope": "window"
-				},
-				"amp.anthropic.thinking.enabled": {
-					"type": "boolean",
-					"default": true,
-					"description": "Enable Claude's extended thinking capabilities",
-					"scope": "application"
-				},
-				"amp.tools.inactivityTimeout": {
-					"type": "number",
-					"default": 300,
-					"minimum": 1,
-					"maximum": 3600,
-					"description": "How many seconds of no output to wait before canceling bash commands.",
-					"scope": "workspace"
-				},
-				"amp.tools.stopTimeout": {
-					"type": "number",
-					"default": 300,
-					"description": "How many seconds to wait before canceling a running tool.",
-					"scope": "application"
-				},
-				"amp.terminal.commands.nodeSpawn.loadProfile": {
-					"type": "string",
-					"enum": [
-						"always",
-						"never",
-						"daily"
-					],
-					"default": "always",
-					"description": "Before running commands (including MCP servers), whether to load environment variables from the user's profile (.bashrc, .zshrc, .envrc) as visible from the workspace root directory.",
-					"scope": "application"
-				},
-				"amp.fuzzy.alwaysIncludePaths": {
-					"type": "array",
-					"items": {
-						"type": "string"
-					},
-					"default": [],
-					"markdownDescription": "Glob patterns for paths that should always be included in fuzzy file search, even if they are gitignored. Dotfiles and directories starting with `.` are supported.\n\nExamples:\n- `dist/**`\n- `node_modules/@myorg/**`\n- `.hidden/**`",
-					"scope": "window"
-				},
-				"amp.guidanceFiles.specs": {
-					"type": "boolean",
-					"default": false,
-					"description": "[Experimental] Read `*.spec.md` files adjacent to `AGENT.md` files that are read",
-					"scope": "window"
-				},
-				"amp.review.separatePanel": {
-					"type": "boolean",
-					"default": false,
-					"description": "Show the review panel as a separate container that's independently draggable to a different sidebar location.",
-					"scope": "window"
-				},
-				"amp.hooks": {
-					"type": "array",
-					"scope": "window",
-					"description": "[Experimental] Hooks are event handlers that can react to specific conditions.",
-					"items": {
-						"type": "object",
-						"properties": {
-							"compatibilityDate": {
-								"type": "string",
-								"const": "2025-05-13",
-								"default": "2025-05-13",
-								"description": "The version of the hook schema that this value was written to conform to"
-							},
-							"id": {
-								"type": "string",
-								"description": "A unique identifier for the hook",
-								"examples": [
-									"run-vitest-with-env-vars"
-								]
-							},
-							"description": {
-								"type": "string",
-								"description": "A description of the hook"
-							},
-							"on": {
-								"oneOf": [
-									{
-										"type": "object",
-										"properties": {
-											"event": {
-												"type": "string",
-												"const": "tool:pre-execute",
-												"default": "tool:pre-execute",
-												"description": "Trigger when a tool is about to be executed"
-											},
-											"tool": {
-												"oneOf": [
-													{
-														"type": "string",
-														"description": "Tool name to match (e.g., 'edit_file')"
-													},
-													{
-														"type": "array",
-														"items": {
-															"type": "string"
-														},
-														"description": "Tool names to match"
-													}
-												],
-												"description": "Trigger for the given tool name(s)"
-											},
-											"input.contains": {
-												"oneOf": [
-													{
-														"type": "string",
-														"description": "String pattern to match in the tool input"
-													},
-													{
-														"type": "array",
-														"items": {
-															"type": "string"
-														},
-														"description": "String patterns to match in the tool input"
-													}
-												],
-												"description": "Trigger only when the tool input contains the given literal string or strings"
-											}
-										},
-										"required": [
-											"event",
-											"tool",
-											"input.contains"
-										]
-									},
-									{
-										"type": "object",
-										"properties": {
-											"event": {
-												"type": "string",
-												"const": "tool:post-execute",
-												"default": "tool:post-execute",
-												"description": "Trigger after a tool has been executed"
-											},
-											"tool": {
-												"oneOf": [
-													{
-														"type": "string",
-														"description": "Tool name to match (e.g., 'edit_file')"
-													},
-													{
-														"type": "array",
-														"items": {
-															"type": "string"
-														},
-														"description": "Tool names to match"
-													}
-												],
-												"description": "Trigger for the given tool name(s)"
-											}
-										},
-										"required": [
-											"event",
-											"tool"
-										]
-									}
-								]
-							},
-							"action": {
-								"oneOf": [
-									{
-										"type": "object",
-										"properties": {
-											"type": {
-												"type": "string",
-												"const": "send-user-message",
-												"default": "send-user-message",
-												"description": "Send a user message to interrupt the agent and cancel the tool call in the `tool:pre-execute` trigger before it starts to run"
-											},
-											"message": {
-												"type": "string",
-												"description": "The text of the message to send"
-											}
-										},
-										"required": [
-											"type",
-											"message"
-										]
-									},
-									{
-										"type": "object",
-										"properties": {
-											"type": {
-												"type": "string",
-												"const": "redact-tool-input",
-												"default": "redact-tool-input",
-												"description": "Redact the tool input after execution. Only allowed with `tool:post-execute` event."
-											},
-											"redactedInput": {
-												"type": "object",
-												"description": "The replacement input data to use instead of the original tool input (must be an object)"
-											}
-										},
-										"required": [
-											"type",
-											"redactedInput"
-										]
-									}
-								]
-							},
-							"if": {
-								"type": "boolean",
-								"description": "A condition that determines whether the hook should be executed",
-								"default": true
-							}
-						},
-						"required": [
-							"compatibilityDate",
-							"id",
-							"on",
-							"action"
-						]
-					},
-					"default": []
-				},
-				"amp.tab.enabled": {
-					"type": "boolean",
-					"default": false,
-					"description": "Enable Amp Tab",
-					"scope": "application"
-				},
-				"amp.tab.clipboard.enabled": {
-					"type": "boolean",
-					"default": true,
-					"description": "Enable clipboard access for Amp Tab context",
-					"scope": "application"
-				},
-				"amp.tab.verboseLogs": {
-					"type": "boolean",
-					"default": false,
-					"description": "Enable verbose logging for Amp Tab",
-					"scope": "application"
-				},
-				"amp.debug.logReview": {
-					"type": "boolean",
-					"default": false,
-					"description": "Enable debug logging for review git operations",
-					"scope": "application"
-				},
-				"amp.debugLogs": {
-					"type": "boolean",
-					"default": false,
-					"description": "Enable debug logging in the Amp output channel",
-					"scope": "application"
-				},
-				"amp.tab.disabledLanguages": {
-					"type": "array",
-					"items": {
-						"type": "string"
-					},
-					"default": [],
-					"examples": [
-						"markdown",
-						"python"
-					],
-					"description": "List of language IDs for which Amp Tab is disabled",
-					"scope": "application"
-				},
-				"amp.tab.disableOnComment": {
-					"type": "boolean",
-					"default": false,
-					"description": "Disable Amp Tab completions on comment lines",
-					"scope": "application"
-				},
-				"amp.tab.autoImport.enabled": {
-					"type": "boolean",
-					"default": true,
-					"description": "Enable auto import in Amp Tab",
-					"scope": "application"
-				},
-				"amp.tab.dismissCommandIds": {
-					"type": "array",
-					"items": {
-						"type": "string"
-					},
-					"default": [
-						"extension.vim_escape",
-						"vim.escape",
-						"vscode-neovim.escape",
-						"vscode-neovim.escapeKey"
-					],
-					"description": "Command IDs to run when Escape is pressed to dismiss an Amp Tab suggestion",
-					"scope": "application"
-				},
-				"amp.tab.experimental.showHotStreakProgress": {
-					"type": "boolean",
-					"default": false,
-					"description": "Experimental: Show hot streak progress in image-rendered suggestions",
-					"scope": "window"
-				},
-				"amp.tab.experimental.unobtrusiveDiffs": {
-					"type": "boolean",
-					"default": false,
-					"description": "Experimental: Enable unobtrusive diffs mode for Amp Tab suggestions. When enabled, suggestions are shown as image overlays to avoid layout shifts and visual interference with existing code.",
-					"scope": "application"
-				},
-				"amp.tab.diagnosticTracking": {
-					"type": "string",
-					"enum": [
-						"disabled",
-						"same_file",
-						"multi_file"
-					],
-					"default": "multi_file",
-					"description": "Enable diagnostic tracking for Amp Tab suggestions. 'disabled' = no tracking, 'same_file' = track diagnostics within the same file, 'multi_file' = track diagnostics across multiple files.",
-					"scope": "application"
-				},
-				"amp.tab.hoverDiagnosticSuggestions": {
-					"type": "boolean",
-					"default": false,
-					"description": "Show suggestions when hovering over diagnostics.",
-					"scope": "application"
-				},
-				"amp.tab.experimental.displayMode": {
-					"type": "string",
-					"enum": [
-						"eager",
-						"subtle"
-					],
-					"default": "eager",
-					"description": "Experimental: Control how Amp Tab suggestions are displayed. 'eager' = show diff immediately, 'subtle' = show 'Tab to Jump' first, then show diff after user interaction.",
-					"scope": "application"
-				},
-				"amp.tab.experimental.disableClientFilters": {
-					"type": "array",
-					"items": {
-						"type": "string",
-						"enum": [
-							"recentlyRejectedCodeToRewrite",
-							"recentEdits",
-							"rewriteAreaOverlap",
-							"bigModification",
-							"incompatibleWithSelectedCompletionContextItem",
-							"recentlyRejectedDiff",
-							"whiteSpaceOnlyChange",
-							"formattingOnlyChange"
-						]
-					},
-					"default": [],
-					"description": "Experimental: Disable specific client-side filters to observe unfiltered model behavior.",
-					"scope": "application"
-				},
-				"amp.ui.zoomLevel": {
-					"type": "number",
-					"default": 1,
-					"description": "Zoom level for the Amp UI",
-					"scope": "application"
-				},
-				"amp.experimental.reviewSubagent": {
-					"type": "boolean",
-					"default": false,
-					"description": "Enable the review subagent as a tool for use by the main agent in smart mode.",
-					"scope": "window"
-				},
-				"amp.experimental.finalToolCalls": {
-					"type": "boolean",
-					"default": false,
-					"description": "Enable final tool calls - allows the agent to mark tool calls with __isFinal to prevent follow-up inference.",
-					"scope": "window"
-				},
-				"amp.git.commit.coauthor.enabled": {
-					"type": "boolean",
-					"default": true,
-					"description": "Enable adding Amp as co-author in git commits",
-					"scope": "window"
-				},
-				"amp.git.commit.ampThread.enabled": {
-					"type": "boolean",
-					"default": true,
-					"description": "Enable adding Amp-Thread trailer in git commits",
-					"scope": "window"
-				},
-				"amp.showCosts": {
-					"type": "boolean",
-					"default": true,
-					"description": "Show cost information for threads",
-					"scope": "application"
-				},
-				"amp.showElapsedTime": {
-					"type": "boolean",
-					"default": false,
-					"description": "Show elapsed time while the agent is working",
-					"scope": "application"
-				}
-			}
-		},
-		"icons": {
-			"amp-agent-file": {
-				"description": "Amp agent file",
-				"default": {
-					"fontPath": "resources/amp-icons.woff",
-					"fontCharacter": "\\0041"
-				}
-			}
-		}
-	},
-	"capabilities": {
-		"untrustedWorkspaces": {
-			"supported": "limited",
-			"description": "Amp only uses MCP servers from trusted workspaces because they execute code.",
-			"restrictedConfigurations": [
-				"amp.mcpServers",
-				"amp.mcpPermissions",
-				"amp.url"
-			]
-		},
-		"virtualWorkspaces": {
-			"supported": false,
-			"description": "Amp is not supported in virtual workspaces like GitHub.dev because Amp requires local file system access and terminal capabilities."
-		}
-	},
-	"dependencies": {
-		"@anthropic-ai/sdk": "catalog:",
-		"@google/genai": "catalog:",
-		"@opentelemetry/api": "catalog:",
-		"@opentelemetry/api-logs": "catalog:",
-		"@opentelemetry/core": "catalog:",
-		"@opentelemetry/exporter-logs-otlp-http": "catalog:",
-		"@opentelemetry/exporter-metrics-otlp-http": "catalog:",
-		"@opentelemetry/exporter-trace-otlp-http": "catalog:",
-		"@opentelemetry/resources": "catalog:",
-		"@opentelemetry/sdk-logs": "catalog:",
-		"@opentelemetry/sdk-metrics": "catalog:",
-		"@opentelemetry/sdk-node": "catalog:",
-		"@opentelemetry/sdk-trace-base": "catalog:",
-		"@opentelemetry/sdk-trace-node": "catalog:",
-		"@opentelemetry/semantic-conventions": "catalog:",
-		"@sourcegraph/amp-core": "workspace:*",
-		"@sourcegraph/amp-uri": "workspace:*",
-		"@sourcegraph/observable": "workspace:*",
-		"canvaskit-wasm": "^0.40.0",
-		"detect-indent": "^7.0.1",
-		"diff": "catalog:",
-		"eventsource-parser": "catalog:",
-		"fast-json-stable-stringify": "^2.1.0",
-		"fast-myers-diff": "^3.2.0",
-		"fast-xml-parser": "^5.2.3",
-		"isbinaryfile": "^5.0.5",
-		"jsonc-parser": "^3.3.1",
-		"lodash": "^4.17.21",
-		"lru-cache": "^11.1.0",
-		"node-fetch": "^3.3.2",
-		"shiki": "3.8.1",
-		"systeminformation": "^5.27.7",
-		"uuid": "catalog:",
-		"vscode-languageserver-textdocument": "^1.0.12",
-		"wink-nlp-utils": "^2.1.0",
-		"ws": "^8.18.3",
-		"zod": "catalog:"
-	},
-	"devDependencies": {
-		"@secretlint/secretlint-rule-no-dotenv": "^11.2.5",
-		"@secretlint/secretlint-rule-preset-recommend": "^11.2.5",
-		"@sourcegraph/amp-web": "workspace:*",
-		"@types/bun": "^1.2.17",
-		"dedent": "catalog:",
-		"@types/diff": "catalog:",
-		"@types/jest-image-snapshot": "^6.4.0",
-		"@types/lodash": "^4.17.15",
-		"@types/node": "catalog:",
-		"@types/uuid": "^10.0.0",
-		"@types/vscode": "^1.79.0",
-		"@types/ws": "^8.18.1",
-		"@vscode/test-electron": "^2.4.1",
-		"@vscode/vsce": "^3.2.2",
-		"cross-env": "^7.0.3",
-		"crypto-browserify": "^3.12.1",
-		"jest-image-snapshot": "^6.5.0",
-		"os-browserify": "^0.3.0",
-		"path-browserify": "^1.0.1",
-		"rollup-plugin-polyfill-node": "^0.13.0",
-		"tsx": "^4.19.4"
-	}
+  "name": "amp",
+  "description": "The frontier coding agent.",
+  "private": true,
+  "displayName": "Amp (Research Preview)",
+  "version": "0.0.1768925555",
+  "publisher": "sourcegraph",
+  "license": "Apache-2.0",
+  "categories": [
+    "AI",
+    "Chat",
+    "Programming Languages",
+    "Machine Learning"
+  ],
+  "keywords": [
+    "sourcegraph",
+    "amp",
+    "amp code",
+    "ampcode",
+    "ai",
+    "assistant",
+    "llm",
+    "Claude",
+    "Claude Sonnet 4.5",
+    "GPT-5",
+    "agent",
+    "free",
+    "Claude Sonnet"
+  ],
+  "icon": "./resources/amp-icon.png",
+  "scripts": {
+    "dev": "pnpm run -s dev:desktop",
+    "dev:insiders": "pnpm run -s dev:desktop:insiders",
+    "dev:watch": "NODE_ENV=development bun run scripts/watch.ts",
+    "start:dev:desktop": "node scripts/start-dev.js",
+    "start:dev:desktop:insiders": "node scripts/start-dev.js --insiders",
+    "dev:desktop": "pnpm run -s build:dev:desktop && pnpm run start:dev:desktop",
+    "dev:desktop:insiders": "pnpm run -s build:dev:desktop && pnpm run start:dev:desktop:insiders",
+    "build:dev:desktop": "NODE_ENV=development bun run scripts/build.ts",
+    "build": "pnpm run -s _build:extension && pnpm run -s _build:web",
+    "build:production": "pnpm run -s _build:extension:production && pnpm run -s _build:web:production",
+    "_build:extension": "NODE_ENV=development bun run scripts/build.ts",
+    "_build:extension:production": "NODE_ENV=production bun run scripts/build.ts",
+    "_build:web": "pnpm -C ../web run build && cp -R ../web/build dist/web-build",
+    "_build:web:production": "pnpm -C ../web run build:production && cp -R ../web/build dist/web-build",
+    "build:icon-font": "npx -y svgtofont --sources ./icon-font/svg --output ./icon-font/build && cp ./icon-font/build/amp-icons.woff ./resources",
+    "dev:forks": "pnpm dev:vsix && cursor --install-extension dist/amp-dev.vsix --force && windsurf --install-extension dist/amp-dev.vsix --force",
+    "dev:vsix": "pnpm run -s build && vsce package --no-dependencies --pre-release --out dist/amp-dev.vsix && code --install-extension dist/amp-dev.vsix --force",
+    "dev:insiders:vsix": "pnpm run -s build && vsce package --no-dependencies --pre-release --out dist/amp-dev.vsix && code-insiders --install-extension dist/amp-dev.vsix --force",
+    "prod:vsix": "pnpm run -s build:production && vsce package --no-dependencies --pre-release --out dist/amp-prod.vsix && code --install-extension dist/amp-prod.vsix --force",
+    "prod:vsix:test-manual": "bun run scripts/vsix-test-manual.ts",
+    "prod:vsix:test-ci": "bun run scripts/vsix-test-ci.ts",
+    "test": "vitest run",
+    "test:dev": "vitest"
+  },
+  "homepage": "https://ampcode.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sourcegraph/amp",
+    "directory": "vscode"
+  },
+  "author": {
+    "name": "The Amp Team",
+    "email": "amp-devs@ampcode.com"
+  },
+  "engines": {
+    "vscode": "^1.79.0",
+    "node": ">=22.0.0"
+  },
+  "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionDependencies": [
+    "vscode.git"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "jsonc",
+        "filenamePatterns": [
+          "**/Library/Application Support/ampcode/managed-settings.json",
+          "**/etc/ampcode/managed-settings.json",
+          "**/ProgramData/ampcode/managed-settings.json"
+        ]
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "sourcegraph-amp",
+          "title": "Amp",
+          "icon": "./resources/amp-mark.svg"
+        }
+      ]
+    },
+    "views": {
+      "sourcegraph-amp": [
+        {
+          "type": "webview",
+          "id": "amp.sidebarView",
+          "name": "Amp",
+          "icon": "./resources/amp-mark.svg",
+          "visibility": "visible"
+        },
+        {
+          "type": "webview",
+          "id": "amp.reviewPanel",
+          "name": "Review",
+          "icon": "$(compare-changes)",
+          "visibility": "visible",
+          "when": "config.amp.review.separatePanel"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "amp.agent.newThread",
+        "title": "New Thread",
+        "category": "Amp",
+        "icon": "$(add)"
+      },
+      {
+        "command": "amp.agent.newWindow",
+        "title": "New Agent Window",
+        "category": "Amp",
+        "icon": "$(browser)",
+        "enablement": "amp.activated"
+      },
+      {
+        "command": "amp.agent.toggleVisibility",
+        "title": "Toggle Agent",
+        "category": "Amp"
+      },
+      {
+        "command": "amp.agent.openReview",
+        "title": "Open Amp Review",
+        "category": "Amp",
+        "icon": "$(compare-changes)",
+        "enablement": "amp.activated"
+      },
+      {
+        "command": "amp.agent.openAgents",
+        "title": "Open Agents",
+        "category": "Amp",
+        "enablement": "amp.activated"
+      },
+      {
+        "command": "amp.agent.focusPromptEditor",
+        "title": "Focus Prompt Editor",
+        "category": "Amp"
+      },
+      {
+        "command": "amp.agent.addSelectionToPromptEditor",
+        "title": "Add Selection to Prompt",
+        "category": "Amp",
+        "enablement": "editorHasSelection"
+      },
+      {
+        "command": "amp.agent.switchAgentMode",
+        "title": "Switch Agent Mode for Current Thread",
+        "category": "Amp",
+        "enablement": "amp.hasMultipleVisibleModes"
+      },
+      {
+        "command": "amp.agent.findInThread",
+        "title": "Find in Thread",
+        "category": "Amp",
+        "enablement": "amp.agent.active"
+      },
+      {
+        "command": "amp.agent.collapseAllInThread",
+        "title": "Collapse All Blocks in Thread",
+        "category": "Amp"
+      },
+      {
+        "command": "amp.agent.expandAllInThread",
+        "title": "Expand All Blocks in Thread",
+        "category": "Amp"
+      },
+      {
+        "command": "amp.agent.expandToggleInThread",
+        "title": "Toggle Expand All Blocks in Thread",
+        "category": "Amp"
+      },
+      {
+        "command": "amp.agent.toggleThreadSwitcher",
+        "title": "Switch to Thread...",
+        "category": "Amp",
+        "enablement": "amp.agent.active"
+      },
+      {
+        "command": "amp.agent.navigateThreadPrevious",
+        "title": "Navigate to Previous Thread",
+        "category": "Amp",
+        "enablement": "amp.agent.active && amp.agent.activeView == 'sidebar'"
+      },
+      {
+        "command": "amp.agent.navigateThreadNext",
+        "title": "Navigate to Next Thread",
+        "category": "Amp",
+        "enablement": "amp.agent.active && amp.agent.activeView == 'sidebar'"
+      },
+      {
+        "command": "amp.openThreadJSON",
+        "title": "Open Thread JSON",
+        "category": "Amp",
+        "enablement": "amp.isDevelopmentMode || amp.isSourcegraphTeammate"
+      },
+      {
+        "command": "amp.testThreadSummary",
+        "title": "Test Thread Summary",
+        "category": "Amp",
+        "enablement": "amp.isDevelopmentMode"
+      },
+      {
+        "command": "amp.tab.quickPickMenu",
+        "title": "Show Tab Menu",
+        "category": "Amp",
+        "icon": "$(debug)",
+        "enablement": "amp.activated"
+      },
+      {
+        "command": "amp.tab.manualTrigger",
+        "title": "Tab Manual Trigger",
+        "category": "Amp",
+        "enablement": "amp.activated && config.amp.tab.enabled"
+      },
+      {
+        "command": "amp.tab.enable",
+        "title": "Enable Tab",
+        "category": "Amp",
+        "enablement": "amp.activated && !config.amp.tab.enabled"
+      },
+      {
+        "command": "amp.tab.disable",
+        "title": "Disable Tab",
+        "category": "Amp",
+        "enablement": "amp.activated && config.amp.tab.enabled"
+      },
+      {
+        "command": "amp.tab.toggleForCurrentDocument",
+        "title": "Toggle Tab for Current Document",
+        "category": "Amp",
+        "enablement": "amp.activated && config.amp.tab.enabled"
+      },
+      {
+        "command": "amp.tab.debugInfo",
+        "title": "Open Tab Debug Info",
+        "category": "Amp",
+        "enablement": "amp.activated && config.amp.tab.enabled"
+      },
+      {
+        "command": "amp.tab.resetDeprecationNotice",
+        "title": "Reset Tab Deprecation Notice (Dev)",
+        "category": "Amp",
+        "enablement": "amp.activated && config.amp.tab.enabled"
+      },
+      {
+        "command": "amp.mcp.restartServers",
+        "title": "Restart MCP Servers",
+        "category": "Amp"
+      },
+      {
+        "command": "amp.connect.reconnect",
+        "title": "Reconnect",
+        "category": "Amp",
+        "enablement": "amp.activated"
+      },
+      {
+        "command": "amp.agent.editUserPermissions",
+        "title": "Edit User Permissions",
+        "category": "Amp"
+      },
+      {
+        "command": "amp.agent.editWorkspacePermissions",
+        "title": "Edit Workspace Permissions",
+        "category": "Amp"
+      },
+      {
+        "command": "amp.commandPalette.show",
+        "title": "Show Amp Command Palette",
+        "category": "Amp",
+        "icon": "$(list-flat)"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "amp.agent.addSelectionToPromptEditor",
+          "when": "editorHasSelection",
+          "group": "amp@1"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "amp.agent.newThread",
+        "key": "ctrl+l",
+        "mac": "cmd+l",
+        "when": "amp.primaryShortcuts"
+      },
+      {
+        "command": "amp.agent.newThread",
+        "key": "ctrl+alt+j",
+        "mac": "cmd+alt+j",
+        "when": "!amp.primaryShortcuts"
+      },
+      {
+        "command": "amp.agent.newWindow",
+        "key": "ctrl+shift+l",
+        "mac": "cmd+shift+l"
+      },
+      {
+        "command": "amp.agent.toggleVisibility",
+        "key": "ctrl+i",
+        "mac": "cmd+i",
+        "when": "amp.primaryShortcuts"
+      },
+      {
+        "command": "amp.agent.toggleVisibility",
+        "key": "ctrl+alt+u",
+        "mac": "cmd+alt+u",
+        "when": "!amp.primaryShortcuts"
+      },
+      {
+        "command": "amp.agent.findInThread",
+        "key": "ctrl+f",
+        "mac": "cmd+f",
+        "when": "amp.agent.active"
+      },
+      {
+        "command": "amp.agent.toggleThreadSwitcher",
+        "key": "ctrl+k",
+        "mac": "cmd+k",
+        "when": "amp.agent.active && amp.agent.activeViewType != 'amp.reviewPanel'"
+      },
+      {
+        "command": "amp.agent.navigateThreadPrevious",
+        "key": "ctrl+shift+[",
+        "mac": "cmd+shift+[",
+        "when": "amp.agent.active && amp.agent.activeView == 'sidebar'"
+      },
+      {
+        "command": "amp.agent.navigateThreadNext",
+        "key": "ctrl+shift+]",
+        "mac": "cmd+shift+]",
+        "when": "amp.agent.active && amp.agent.activeView == 'sidebar'"
+      },
+      {
+        "command": "amp.agent.savePermissions",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "enablement": "editorTextFocus && resourcePath =~ /[\\\\/]amp[\\\\/]permissions-.*\\.sh$/i",
+        "when": "editorTextFocus && resourcePath =~ /[\\\\/]amp[\\\\/]permissions-.*\\.sh$/i"
+      },
+      {
+        "command": "amp.agent.openReview",
+        "key": "ctrl+;",
+        "mac": "cmd+;"
+      },
+      {
+        "command": "amp.agent.openAgents",
+        "key": "ctrl+alt+i",
+        "mac": "cmd+alt+i"
+      },
+      {
+        "command": "-extension.vim_tab",
+        "key": "tab",
+        "when": "editorTextFocus && vim.active && vim.mode != 'Insert' && !inlineEditIsVisible && !inDebugRepl"
+      },
+      {
+        "command": "-vscode-neovim.send",
+        "key": "tab",
+        "when": "neovim.init && (editorTextFocus && neovim.mode != insert && editorLangId not in neovim.editorLangIdExclusions || neovim.recording)"
+      },
+      {
+        "command": "amp.tab.accept",
+        "key": "tab",
+        "when": "editorTextFocus && amp.activated && amp.tab.active && !amp.nextCursorSuggested && !amp.editorHasMultipleLineSelection"
+      },
+      {
+        "command": "amp.tab.dismiss",
+        "key": "escape",
+        "when": "editorTextFocus && amp.activated && amp.tab.active && !amp.nextCursorSuggested && !suggestWidgetVisible && !amp.editorHasMultipleLineSelection"
+      },
+      {
+        "command": "amp.nextCursor.accept",
+        "key": "tab",
+        "when": "editorTextFocus && amp.activated && amp.nextCursorSuggested && !amp.editorHasMultipleLineSelection"
+      },
+      {
+        "command": "amp.nextCursor.discard",
+        "key": "escape",
+        "when": "editorTextFocus && amp.activated && amp.nextCursorSuggested && !suggestWidgetVisible && !amp.editorHasMultipleLineSelection"
+      },
+      {
+        "command": "amp.autoImport.accept",
+        "key": "tab",
+        "when": "editorTextFocus && amp.activated && config.amp.tab.enabled && amp.autoImportSuggested && !amp.editorHasMultipleLineSelection"
+      },
+      {
+        "command": "amp.autoImport.discard",
+        "key": "escape",
+        "when": "editorTextFocus && amp.activated && config.amp.tab.enabled && amp.autoImportSuggested && !amp.editorHasMultipleLineSelection"
+      },
+      {
+        "command": "amp.commandPalette.show",
+        "key": "ctrl+shift+a",
+        "mac": "cmd+shift+a",
+        "when": "amp.activated"
+      },
+      {
+        "command": "amp.agent.switchAgentMode",
+        "key": "ctrl+shift+m",
+        "mac": "cmd+shift+m",
+        "when": "amp.activated && amp.hasMultipleVisibleModes"
+      }
+    ],
+    "configuration": {
+      "type": "object",
+      "title": "Amp",
+      "properties": {
+        "amp.url": {
+          "type": "string",
+          "examples": [
+            "https://ampcode.com/"
+          ],
+          "description": "URL to the Amp server, usually https://ampcode.com/",
+          "scope": "application"
+        },
+        "amp.workerUrl": {
+          "type": "string",
+          "examples": [
+            "http://localhost:8787"
+          ],
+          "description": "URL to the Cloudflare Worker for agent loop operations. Defaults to http://localhost:8787 for local development.",
+          "scope": "application"
+        },
+        "amp.notifications.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Play notification sound when done or blocked",
+          "scope": "window"
+        },
+        "amp.network.timeout": {
+          "type": "number",
+          "default": 30,
+          "minimum": 5,
+          "maximum": 600,
+          "description": "How many seconds to wait for network requests to the Amp server before timing out. Increase this value if you have a slow network connection.",
+          "scope": "application"
+        },
+        "amp.mcpServers": {
+          "type": "object",
+          "description": "Model Context Protocol servers that expose tools",
+          "additionalProperties": {
+            "type": "object",
+            "oneOf": [
+              {
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  },
+                  "args": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "env": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              },
+              {
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "headers": {
+                    "type": "object",
+                    "description": "HTTP headers to send with requests to the MCP server",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "oauth": {
+                    "type": "object",
+                    "description": "OAuth 2.0 configuration for MCP server authentication",
+                    "properties": {
+                      "clientId": {
+                        "type": "string",
+                        "description": "OAuth client ID"
+                      },
+                      "clientSecret": {
+                        "type": "string",
+                        "description": "OAuth client secret (optional for public clients)"
+                      },
+                      "authUrl": {
+                        "type": "string",
+                        "description": "OAuth authorization endpoint URL"
+                      },
+                      "tokenUrl": {
+                        "type": "string",
+                        "description": "OAuth token endpoint URL"
+                      },
+                      "scopes": {
+                        "type": "array",
+                        "description": "OAuth scopes to request",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "redirectUrl": {
+                        "type": "string",
+                        "description": "OAuth redirect URL (defaults to http://localhost:8976/oauth/callback)"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              }
+            ]
+          }
+        },
+        "amp.mcpTrustedServers": {
+          "type": "array",
+          "markdownDescription": "MCP server trust decisions. **Security Note:** This setting is only read from user settings, never workspace settings, to prevent malicious repositories from auto-approving MCP servers.",
+          "scope": "application",
+          "items": {
+            "type": "object",
+            "properties": {
+              "serverName": {
+                "type": "string",
+                "description": "MCP server name"
+              },
+              "specHash": {
+                "type": "string",
+                "description": "Hash of the server configuration"
+              },
+              "allow": {
+                "type": "boolean",
+                "description": "Whether this server is approved"
+              }
+            },
+            "required": [
+              "serverName",
+              "specHash",
+              "allow"
+            ]
+          }
+        },
+        "amp.workspaces": {
+          "type": "array",
+          "markdownDescription": "Workspace-level configuration. This setting is only read from user settings, never workspace settings.",
+          "scope": "application",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "Absolute path to the workspace"
+              },
+              "allowAllMcpServers": {
+                "type": "boolean",
+                "description": "Whether to automatically trust all MCP servers in this workspace"
+              }
+            },
+            "required": [
+              "path"
+            ]
+          }
+        },
+        "amp.mcpPermissions": {
+          "type": "array",
+          "description": "Permissions for Model Context Protocol (MCP) servers. Controls which MCP servers can be used.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "matches": {
+                "$ref": "https://static.ampcode.com/schemas/permissions.schema.json#/$defs/permissionMatchCondition"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "allow",
+                  "reject"
+                ],
+                "description": "Whether to allow or reject MCP servers matching the condition"
+              }
+            },
+            "required": [
+              "matches",
+              "action"
+            ],
+            "additionalProperties": false
+          },
+          "default": [],
+          "scope": "application"
+        },
+        "amp.permissions": {
+          "$ref": "https://static.ampcode.com/schemas/permissions.schema.json",
+          "description": "Entries checked in sequence to configure tool permissions",
+          "default": []
+        },
+        "amp.experimental.codeReviewSkill": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable hierarchical code review skill using .agents/codereview/ folders with isolated subagent checks.",
+          "scope": "window"
+        },
+        "amp.experimental.promptAutocomplete.verboseLogging": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Enable verbose logging for prompt autocomplete.",
+          "scope": "application"
+        },
+        "amp.experimental.tools": {
+          "type": "array",
+          "description": "Enable experimental tools by name. Available tools: kraken",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "application"
+        },
+        "amp.experimental.modes": {
+          "type": "array",
+          "description": "Enable experimental agent modes by name. Available modes: deep",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "application"
+        },
+        "amp.experimental.walkthroughs": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable experimental walkthroughs feature.",
+          "scope": "application"
+        },
+        "amp.tools.disable": {
+          "type": "array",
+          "markdownDescription": "Disable specific tools by name. Glob patterns using * are supported\n\nExamples:\n- Disable edit_file: `[\"builtin:edit_file\"]`\n- Disable all playwright tab tools: `[\"mcp__playwright__browser_tab*\"]`",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "amp.skills.path": {
+          "type": "string",
+          "markdownDescription": "Path to additional directories containing skills. Supports colon-separated paths (semicolon on Windows). Use `~` for home directory.",
+          "scope": "window"
+        },
+        "amp.toolbox.path": {
+          "type": "string",
+          "markdownDescription": "Path to the directory containing toolbox scripts. Supports colon-separated paths.",
+          "scope": "window"
+        },
+        "amp.dangerouslyAllowAll": {
+          "type": "boolean",
+          "description": "If true, never ask for confirmation when running commands",
+          "scope": "window",
+          "default": false
+        },
+        "amp.model.sonnet": {
+          "type": "boolean",
+          "description": "(Deprecated) Use large mode instead. See https://ampcode.com/news/large-mode",
+          "scope": "window",
+          "default": false,
+          "deprecationMessage": "This setting has been removed. Use large mode instead: set amp.experimental.agentMode to 'large'. See https://ampcode.com/news/large-mode"
+        },
+        "amp.guardedFiles.allowlist": {
+          "type": "array",
+          "description": "Glob patterns for files that should bypass guarded file protection. Files matching these patterns can be modified without user confirmation.",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "window"
+        },
+        "amp.anthropic.thinking.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable Claude's extended thinking capabilities",
+          "scope": "application"
+        },
+        "amp.tools.inactivityTimeout": {
+          "type": "number",
+          "default": 300,
+          "minimum": 1,
+          "maximum": 3600,
+          "description": "How many seconds of no output to wait before canceling bash commands.",
+          "scope": "workspace"
+        },
+        "amp.tools.stopTimeout": {
+          "type": "number",
+          "default": 300,
+          "description": "How many seconds to wait before canceling a running tool.",
+          "scope": "application"
+        },
+        "amp.terminal.commands.nodeSpawn.loadProfile": {
+          "type": "string",
+          "enum": [
+            "always",
+            "never",
+            "daily"
+          ],
+          "default": "always",
+          "description": "Before running commands (including MCP servers), whether to load environment variables from the user's profile (.bashrc, .zshrc, .envrc) as visible from the workspace root directory.",
+          "scope": "application"
+        },
+        "amp.fuzzy.alwaysIncludePaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Glob patterns for paths that should always be included in fuzzy file search, even if they are gitignored. Dotfiles and directories starting with `.` are supported.\n\nExamples:\n- `dist/**`\n- `node_modules/@myorg/**`\n- `.hidden/**`",
+          "scope": "window"
+        },
+        "amp.guidanceFiles.specs": {
+          "type": "boolean",
+          "default": false,
+          "description": "[Experimental] Read `*.spec.md` files adjacent to `AGENT.md` files that are read",
+          "scope": "window"
+        },
+        "amp.review.separatePanel": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show the review panel as a separate container that's independently draggable to a different sidebar location.",
+          "scope": "window"
+        },
+        "amp.hooks": {
+          "type": "array",
+          "scope": "window",
+          "description": "[Experimental] Hooks are event handlers that can react to specific conditions.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "compatibilityDate": {
+                "type": "string",
+                "const": "2025-05-13",
+                "default": "2025-05-13",
+                "description": "The version of the hook schema that this value was written to conform to"
+              },
+              "id": {
+                "type": "string",
+                "description": "A unique identifier for the hook",
+                "examples": [
+                  "run-vitest-with-env-vars"
+                ]
+              },
+              "description": {
+                "type": "string",
+                "description": "A description of the hook"
+              },
+              "on": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "type": "string",
+                        "const": "tool:pre-execute",
+                        "default": "tool:pre-execute",
+                        "description": "Trigger when a tool is about to be executed"
+                      },
+                      "tool": {
+                        "oneOf": [
+                          {
+                            "type": "string",
+                            "description": "Tool name to match (e.g., 'edit_file')"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Tool names to match"
+                          }
+                        ],
+                        "description": "Trigger for the given tool name(s)"
+                      },
+                      "input.contains": {
+                        "oneOf": [
+                          {
+                            "type": "string",
+                            "description": "String pattern to match in the tool input"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "String patterns to match in the tool input"
+                          }
+                        ],
+                        "description": "Trigger only when the tool input contains the given literal string or strings"
+                      }
+                    },
+                    "required": [
+                      "event",
+                      "tool",
+                      "input.contains"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "type": "string",
+                        "const": "tool:post-execute",
+                        "default": "tool:post-execute",
+                        "description": "Trigger after a tool has been executed"
+                      },
+                      "tool": {
+                        "oneOf": [
+                          {
+                            "type": "string",
+                            "description": "Tool name to match (e.g., 'edit_file')"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Tool names to match"
+                          }
+                        ],
+                        "description": "Trigger for the given tool name(s)"
+                      }
+                    },
+                    "required": [
+                      "event",
+                      "tool"
+                    ]
+                  }
+                ]
+              },
+              "action": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "send-user-message",
+                        "default": "send-user-message",
+                        "description": "Send a user message to interrupt the agent and cancel the tool call in the `tool:pre-execute` trigger before it starts to run"
+                      },
+                      "message": {
+                        "type": "string",
+                        "description": "The text of the message to send"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "message"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "redact-tool-input",
+                        "default": "redact-tool-input",
+                        "description": "Redact the tool input after execution. Only allowed with `tool:post-execute` event."
+                      },
+                      "redactedInput": {
+                        "type": "object",
+                        "description": "The replacement input data to use instead of the original tool input (must be an object)"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "redactedInput"
+                    ]
+                  }
+                ]
+              },
+              "if": {
+                "type": "boolean",
+                "description": "A condition that determines whether the hook should be executed",
+                "default": true
+              }
+            },
+            "required": [
+              "compatibilityDate",
+              "id",
+              "on",
+              "action"
+            ]
+          },
+          "default": []
+        },
+        "amp.tab.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable Amp Tab",
+          "scope": "application"
+        },
+        "amp.tab.clipboard.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable clipboard access for Amp Tab context",
+          "scope": "application"
+        },
+        "amp.tab.verboseLogs": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable verbose logging for Amp Tab",
+          "scope": "application"
+        },
+        "amp.debug.logReview": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable debug logging for review git operations",
+          "scope": "application"
+        },
+        "amp.debugLogs": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable debug logging in the Amp output channel",
+          "scope": "application"
+        },
+        "amp.tab.disabledLanguages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "examples": [
+            "markdown",
+            "python"
+          ],
+          "description": "List of language IDs for which Amp Tab is disabled",
+          "scope": "application"
+        },
+        "amp.tab.disableOnComment": {
+          "type": "boolean",
+          "default": false,
+          "description": "Disable Amp Tab completions on comment lines",
+          "scope": "application"
+        },
+        "amp.tab.autoImport.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable auto import in Amp Tab",
+          "scope": "application"
+        },
+        "amp.tab.dismissCommandIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "extension.vim_escape",
+            "vim.escape",
+            "vscode-neovim.escape",
+            "vscode-neovim.escapeKey"
+          ],
+          "description": "Command IDs to run when Escape is pressed to dismiss an Amp Tab suggestion",
+          "scope": "application"
+        },
+        "amp.tab.experimental.showHotStreakProgress": {
+          "type": "boolean",
+          "default": false,
+          "description": "Experimental: Show hot streak progress in image-rendered suggestions",
+          "scope": "window"
+        },
+        "amp.tab.experimental.unobtrusiveDiffs": {
+          "type": "boolean",
+          "default": false,
+          "description": "Experimental: Enable unobtrusive diffs mode for Amp Tab suggestions. When enabled, suggestions are shown as image overlays to avoid layout shifts and visual interference with existing code.",
+          "scope": "application"
+        },
+        "amp.tab.diagnosticTracking": {
+          "type": "string",
+          "enum": [
+            "disabled",
+            "same_file",
+            "multi_file"
+          ],
+          "default": "multi_file",
+          "description": "Enable diagnostic tracking for Amp Tab suggestions. 'disabled' = no tracking, 'same_file' = track diagnostics within the same file, 'multi_file' = track diagnostics across multiple files.",
+          "scope": "application"
+        },
+        "amp.tab.hoverDiagnosticSuggestions": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show suggestions when hovering over diagnostics.",
+          "scope": "application"
+        },
+        "amp.tab.experimental.displayMode": {
+          "type": "string",
+          "enum": [
+            "eager",
+            "subtle"
+          ],
+          "default": "eager",
+          "description": "Experimental: Control how Amp Tab suggestions are displayed. 'eager' = show diff immediately, 'subtle' = show 'Tab to Jump' first, then show diff after user interaction.",
+          "scope": "application"
+        },
+        "amp.tab.experimental.disableClientFilters": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "recentlyRejectedCodeToRewrite",
+              "recentEdits",
+              "rewriteAreaOverlap",
+              "bigModification",
+              "incompatibleWithSelectedCompletionContextItem",
+              "recentlyRejectedDiff",
+              "whiteSpaceOnlyChange",
+              "formattingOnlyChange"
+            ]
+          },
+          "default": [],
+          "description": "Experimental: Disable specific client-side filters to observe unfiltered model behavior.",
+          "scope": "application"
+        },
+        "amp.ui.zoomLevel": {
+          "type": "number",
+          "default": 1,
+          "description": "Zoom level for the Amp UI",
+          "scope": "application"
+        },
+        "amp.experimental.reviewSubagent": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable the review subagent as a tool for use by the main agent in smart mode.",
+          "scope": "window"
+        },
+        "amp.experimental.finalToolCalls": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable final tool calls - allows the agent to mark tool calls with __isFinal to prevent follow-up inference.",
+          "scope": "window"
+        },
+        "amp.git.commit.coauthor.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable adding Amp as co-author in git commits",
+          "scope": "window"
+        },
+        "amp.git.commit.ampThread.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable adding Amp-Thread trailer in git commits",
+          "scope": "window"
+        },
+        "amp.showCosts": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show cost information for threads",
+          "scope": "application"
+        },
+        "amp.showElapsedTime": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show elapsed time while the agent is working",
+          "scope": "application"
+        }
+      }
+    },
+    "icons": {
+      "amp-agent-file": {
+        "description": "Amp agent file",
+        "default": {
+          "fontPath": "resources/amp-icons.woff",
+          "fontCharacter": "\\0041"
+        }
+      }
+    }
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Amp only uses MCP servers from trusted workspaces because they execute code.",
+      "restrictedConfigurations": [
+        "amp.mcpServers",
+        "amp.mcpPermissions",
+        "amp.url"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "Amp is not supported in virtual workspaces like GitHub.dev because Amp requires local file system access and terminal capabilities."
+    }
+  },
+  "dependencies": {},
+  "devDependencies": {}
 }
